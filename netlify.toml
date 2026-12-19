@@ -15,3 +15,11 @@
     X-Content-Type-Options    = "nosniff"
     X-Frame-Options           = "DENY"
     Referrer-Policy           = "strict-origin-when-cross-origin"
+
+# Docs live at docs.projectsveltos.io. Any path that is not a website page is
+# sent there, so old projectsveltos.io/latest/..., /main/... and /vX.Y.Z/... links
+# keep working. Not forced: real website pages always win.
+[[redirects]]
+  from = "/*"
+  to = "https://docs.projectsveltos.io/:splat"
+  status = 301
