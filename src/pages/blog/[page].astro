@@ -17,7 +17,7 @@ const posts = page.data;
 
 const seoMetaData = {
   description: 'Learn about the latest Sveltos releases, tutorials, and community success stories. Our blog covers Kubernetes fleet management, GitOps, and more.',
-  slug: `blog/${page.currentPage > 1 ? page.currentPage : ''}`
+  slug: `blog/${page.currentPage > 1 ? `${page.currentPage}/` : ''}`
 };
 
 const heroData = {
