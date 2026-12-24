@@ -16,6 +16,15 @@
     X-Frame-Options           = "DENY"
     Referrer-Policy           = "strict-origin-when-cross-origin"
 
+# website.projectsveltos.io was the temporary website host. The apex is the only
+# host that should be indexed, so send everything there. Forced because the
+# website answers on this host too.
+[[redirects]]
+  from = "https://website.projectsveltos.io/*"
+  to = "https://projectsveltos.io/:splat"
+  status = 301
+  force = true
+
 # Docs live at docs.projectsveltos.io. Any path that is not a website page is
 # sent there, so old projectsveltos.io/latest/..., /main/... and /vX.Y.Z/... links
 # keep working. Not forced: real website pages always win.
