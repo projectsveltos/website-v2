@@ -8,7 +8,7 @@ import sitemap from "@astrojs/sitemap";
 export default defineConfig({
   site: 'https://projectsveltos.io',
   output: 'static',
-  adapter: netlify(),
+  adapter: netlify({ imageCDN: false }),
   integrations: [
     tailwind(),
     sitemap({
