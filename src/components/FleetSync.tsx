@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
-// FleetSync is the hero visual: one ClusterProfile on top, a fleet of clusters below.
-// Sveltos picks the clusters matching the label selector, deploys the add-ons, picks up a
-// newly registered cluster by itself and reverts a manual change (drift).
+// FleetSync is the hero visual. A management cluster (top) holds one ClusterProfile,
+// stated in plain English and as the Kubernetes resource behind it. The managed clusters
+// (bottom) are the ones it is deployed to. Sveltos picks the clusters matching the label
+// selector, deploys the add-ons, picks up a newly registered cluster by itself and reverts
+// a manual change (drift).
 //
 // The animation is a fixed sequence of steps. Everything rendered is derived from the
 // current step, so there is no per-element animation state to keep in sync.
@@ -78,6 +80,22 @@ interface YamlLine {
 const SELECTOR_STEPS = [Step.Select, Step.NewCluster];
 const CHARTS_STEPS = [Step.Deploy, Step.DeployNew];
 
+// The same ClusterProfile in plain English. Each part lights up while Sveltos works on it.
+interface IntentPart {
+  text: string;
+  highlightSteps?: number[];
+}
+
+const INTENT_PARTS: IntentPart[] = [
+  { text: "In every cluster labeled " },
+  { text: `env=${TARGET_ENV}`, highlightSteps: SELECTOR_STEPS },
+  { text: ", deploy " },
+  { text: "Cilium", highlightSteps: CHARTS_STEPS },
+  { text: " and " },
+  { text: "cert-manager", highlightSteps: CHARTS_STEPS },
+  { text: "." },
+];
+
 const YAML_LINES: YamlLine[] = [
   { indent: 0, key: "kind", value: "ClusterProfile" },
   { indent: 0, key: "spec" },
@@ -104,9 +122,16 @@ function isHighlighted(cluster: Cluster, step: number): boolean {
   return isVisible(cluster, step) && matchesSelector(cluster) && step >= Step.Select;
 }
 
-// Non-matching clusters fade out while the selector is being applied.
-function isDimmed(cluster: Cluster, step: number): boolean {
-  return isVisible(cluster, step) && !matchesSelector(cluster) && step >= Step.Select;
+// The step at which Sveltos evaluates the selector against a cluster. A cluster that
+// registers later is matched when it joins, the others when the selector is first applied.
+function matchStep(cluster: Cluster): number {
+  return cluster.registersLater ? Step.NewCluster : Step.Select;
+}
+
+// True only while the cluster is becoming a match, so it gets a one-off highlight on top of
+// the steady matched look.
+function isMatching(cluster: Cluster, step: number): boolean {
+  return isHighlighted(cluster, step) && step === matchStep(cluster);
 }
 
 function chipStatus(cluster: Cluster, chart: string, step: number): ChipStatus {
@@ -182,6 +207,21 @@ const SveltosLogo = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
+function IntentSentence({ step }: { step: number }) {
+  return (
+    <p className="fleet-intent">
+      {INTENT_PARTS.map((part, index) => {
+        const highlighted = part.highlightSteps?.includes(step) ?? false;
+        return (
+          <span key={index} className={highlighted ? "is-highlighted" : part.highlightSteps ? "" : "is-plain"}>
+            {part.text}
+          </span>
+        );
+      })}
+    </p>
+  );
+}
+
 function YamlPanel({ step }: { step: number }) {
   return (
     <div className="fleet-panel">
@@ -189,7 +229,7 @@ function YamlPanel({ step }: { step: number }) {
         <span className="fleet-window-dot" />
         <span className="fleet-window-dot" />
         <span className="fleet-window-dot" />
-        <span className="fleet-filename">platform-addons.yaml</span>
+        <span className="fleet-filename">$ kubectl apply -f platform-addons.yaml</span>
       </div>
       <pre className="fleet-yaml">
         {YAML_LINES.map((line, index) => {
@@ -209,22 +249,37 @@ function YamlPanel({ step }: { step: number }) {
   );
 }
 
+function ManagementCluster({ step }: { step: number }) {
+  return (
+    <div className="fleet-box fleet-box-mgmt">
+      <div className="fleet-box-tag">
+        <span className="fleet-tag-label is-management">
+          <img src="/images/icons/k8s.svg" alt="" width={14} height={14} />
+          Management cluster
+        </span>
+        <span className="fleet-sveltos-badge">
+          <SveltosLogo size={13} />
+          Sveltos
+        </span>
+      </div>
+      <IntentSentence step={step} />
+      <YamlPanel step={step} />
+    </div>
+  );
+}
+
 function Connector({ step }: { step: number }) {
   const selected = selectedClusters(step).length;
   const evaluating = step >= Step.Select;
   const text = evaluating
-    ? `env=${TARGET_ENV} matches ${selected} clusters`
-    : `watching ${visibleClusters(step).length} clusters`;
+    ? `Deploys to the ${selected} managed clusters matching env=${TARGET_ENV}`
+    : `Watching ${visibleClusters(step).length} managed clusters`;
 
   return (
     <div className="fleet-connector">
       <div className="fleet-connector-line" />
-      <div className={`fleet-connector-pill ${evaluating ? "is-active" : ""}`}>
-        <SveltosLogo size={14} />
-        <span>Sveltos</span>
-        <span className="fleet-connector-text">{text}</span>
-      </div>
-      <div className="fleet-connector-line" />
+      <div className={`fleet-connector-pill ${evaluating ? "is-active" : ""}`}>{text}</div>
+      <div className="fleet-connector-arrow" />
     </div>
   );
 }
@@ -241,21 +296,31 @@ function ChartChip({ chart, status }: { chart: string; status: ChipStatus }) {
 
 function ClusterCard({ cluster, step }: { cluster: Cluster; step: number }) {
   const highlighted = isHighlighted(cluster, step);
-  const dimmed = isDimmed(cluster, step);
+  const matching = isMatching(cluster, step);
   const classes = [
     "fleet-card",
     highlighted ? "is-highlighted" : "",
-    dimmed ? "is-dimmed" : "",
+    matching ? "is-matching" : "",
     cluster.registersLater ? "is-entering" : "",
   ].join(" ");
 
+  // Clusters that match together flash one after another, like a selector sweeping the fleet.
+  const matchOrder = selectedClusters(step).indexOf(cluster);
+  const matchDelay = cluster.registersLater ? 0.5 : Math.max(matchOrder, 0) * 0.18;
+
   return (
-    <div className={classes}>
+    <div className={classes} style={{ "--match-delay": `${matchDelay}s` } as React.CSSProperties}>
       <div className="fleet-card-header">
         <span className="fleet-card-name">{cluster.name}</span>
-        <span className="fleet-card-provider">{cluster.provider}</span>
+        <span className="fleet-card-provider">
+          <img src="/images/icons/k8s.svg" alt="" width={14} height={14} />
+          {cluster.provider}
+        </span>
       </div>
-      <span className={`fleet-label ${highlighted ? "is-matched" : ""}`}>env={cluster.env}</span>
+      <div className="fleet-label-row">
+        <span className={`fleet-label ${highlighted ? "is-matched" : ""}`}>env={cluster.env}</span>
+        <span className="fleet-match-pill">&#10003; matched</span>
+      </div>
       <div className="fleet-chips">
         {CHARTS.map((chart) => (
           <ChartChip key={chart} chart={chart} status={chipStatus(cluster, chart, step)} />
@@ -311,13 +376,44 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
+// The animation only advances while it can be seen: scrolled into view and the tab in front.
+function useIsRunning(ref: React.RefObject<HTMLElement>): boolean {
+  const [onScreen, setOnScreen] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) {
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
+    observer.observe(element);
+
+    const onVisibilityChange = () => setTabVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    onVisibilityChange();
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [ref]);
+
+  return onScreen && tabVisible;
+}
+
 export function FleetSync() {
   const [step, setStep] = useState<number>(Step.Idle);
+  const rootRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
+  const running = useIsRunning(rootRef);
 
   useEffect(() => {
     if (reducedMotion) {
       setStep(STATIC_STEP);
+      return;
+    }
+    if (!running) {
       return;
     }
 
@@ -325,27 +421,34 @@ export function FleetSync() {
       setStep(step >= LAST_STEP ? Step.Idle : step + 1);
     }, STEP_DURATION_MS[step]);
     return () => clearTimeout(timer);
-  }, [step, reducedMotion]);
+  }, [step, reducedMotion, running]);
 
   return (
     <div
-      className="fleet-root"
+      ref={rootRef}
+      className={`fleet-root ${running ? "" : "is-paused"}`}
       role="img"
-      aria-label="A ClusterProfile selects the clusters labeled env=prod. Sveltos deploys Cilium and cert-manager to them, deploys to a newly registered cluster automatically, and reverts manual drift."
+      aria-label="In the management cluster, a ClusterProfile says: in every cluster labeled env=prod, deploy Cilium and cert-manager. Sveltos deploys them to the matching managed clusters, deploys to a newly registered cluster automatically, and reverts manual drift."
     >
       <style>{STYLES}</style>
       <div className="fleet-glow" aria-hidden="true" />
       <div className="fleet-content" aria-hidden="true">
-        <YamlPanel step={step} />
+        <ManagementCluster step={step} />
         <Connector step={step} />
-        <div className="fleet-grid">
-          {CLUSTERS.map((cluster) =>
-            isVisible(cluster, step) ? (
-              <ClusterCard key={cluster.name} cluster={cluster} step={step} />
-            ) : (
-              <EmptySlot key={cluster.name} />
-            )
-          )}
+        <div className="fleet-box fleet-box-managed">
+          <div className="fleet-box-tag">
+            <span className="fleet-tag-label is-managed">Managed clusters</span>
+            <span className="fleet-box-sub">EKS · GKE · On-Prem · Civo</span>
+          </div>
+          <div className="fleet-grid">
+            {CLUSTERS.map((cluster) =>
+              isVisible(cluster, step) ? (
+                <ClusterCard key={cluster.name} cluster={cluster} step={step} />
+              ) : (
+                <EmptySlot key={cluster.name} />
+              )
+            )}
+          </div>
         </div>
         <StatusBar step={step} />
       </div>
@@ -363,6 +466,7 @@ const STYLES = `
   --fleet-green: #34d399;
   --fleet-amber: #fbbf24;
   --fleet-red: #f87171;
+  --fleet-card-gray: #1c2232;
   --fleet-border: rgba(255, 255, 255, 0.10);
   --fleet-surface: rgba(255, 255, 255, 0.04);
   position: relative;
@@ -386,7 +490,6 @@ const STYLES = `
   background: rgba(8, 14, 40, 0.85);
   border: 1px solid var(--fleet-border);
   border-radius: 8px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
   overflow: hidden;
 }
 .fleet-panel-header {
@@ -396,11 +499,11 @@ const STYLES = `
   background: rgba(255, 255, 255, 0.03);
 }
 .fleet-window-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
-.fleet-filename { margin-left: 8px; font-size: 11px; color: rgba(255, 255, 255, 0.55); }
+.fleet-filename { margin-left: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: rgba(255, 255, 255, 0.55); }
 .fleet-yaml {
   margin: 0; padding: 10px 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px; line-height: 1.65;
+  font-size: 12px; line-height: 1.55;
   background: transparent; color: inherit; overflow: hidden;
 }
 .fleet-yaml-line {
@@ -414,23 +517,52 @@ const STYLES = `
 .fleet-yaml-punct { color: rgba(255, 255, 255, 0.45); }
 .fleet-yaml-value { color: #fcd34d; }
 
+.fleet-box { border-radius: 10px; padding: 0 12px 12px; }
+.fleet-box-mgmt {
+  background: rgba(8, 14, 40, 0.85);
+  border: 1.5px solid rgba(0, 159, 227, 0.7);
+  box-shadow: 0 0 34px rgba(0, 159, 227, 0.16);
+}
+.fleet-box-managed { background: rgba(255, 255, 255, 0.025); border: 1.5px dashed rgba(255, 255, 255, 0.26); }
+.fleet-box-tag {
+  display: flex; align-items: center; gap: 10px; min-height: 34px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+}
+.fleet-tag-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 11px; border-radius: 999px; color: #fff;
+}
+.fleet-tag-label img { display: block; }
+.fleet-tag-label.is-management { background: rgba(0, 159, 227, 0.28); border: 1px solid rgba(0, 159, 227, 0.9); box-shadow: 0 0 14px rgba(0, 159, 227, 0.25); }
+.fleet-tag-label.is-managed { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.28); }
+.fleet-box-sub { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 11px; color: rgba(255, 255, 255, 0.55); }
+.fleet-sveltos-badge {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 999px;
+  border: 1px solid rgba(0, 159, 227, 0.6); background: rgba(0, 159, 227, 0.12);
+  font-size: 12px; letter-spacing: 0; text-transform: none;
+}
+.fleet-intent { margin: 0 0 10px; font-size: 16px; line-height: 1.5; color: rgba(255, 255, 255, 0.92); }
+.fleet-intent span { border-radius: 3px; white-space: nowrap; transition: background 0.4s ease, box-shadow 0.4s ease; }
+.fleet-intent span.is-plain { white-space: normal; }
+.fleet-intent span.is-highlighted { background: rgba(0, 159, 227, 0.35); box-shadow: 0 0 0 3px rgba(0, 159, 227, 0.35); }
+
 .fleet-connector { display: flex; flex-direction: column; align-items: center; }
-.fleet-connector-line {
-  width: 1px; height: 12px;
-  background: linear-gradient(to bottom, rgba(0, 159, 227, 0.0), rgba(0, 159, 227, 0.7));
-}
-.fleet-connector-line:last-child { transform: scaleY(-1); }
+.fleet-connector-line { width: 2px; height: 12px; background: var(--fleet-blue); }
 .fleet-connector-pill {
-  display: flex; align-items: center; gap: 6px;
-  padding: 5px 12px;
-  border: 1px solid var(--fleet-border);
-  border-radius: 999px;
+  padding: 4px 12px;
+  border: 1px solid var(--fleet-border); border-radius: 999px;
   background: rgba(8, 14, 40, 0.9);
-  font-size: 11px; font-weight: 700;
-  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.7);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease, color 0.4s ease;
 }
-.fleet-connector-pill.is-active { border-color: rgba(0, 159, 227, 0.7); box-shadow: 0 0 18px rgba(0, 159, 227, 0.25); }
-.fleet-connector-text { font-weight: 500; color: rgba(255, 255, 255, 0.65); }
+.fleet-connector-pill.is-active { border-color: rgba(0, 159, 227, 0.7); box-shadow: 0 0 18px rgba(0, 159, 227, 0.25); color: #fff; }
+.fleet-connector-arrow {
+  width: 0; height: 0;
+  border-left: 6px solid transparent; border-right: 6px solid transparent;
+  border-top: 8px solid var(--fleet-blue);
+  margin-bottom: 8px;
+}
 
 .fleet-grid {
   display: grid;
@@ -440,34 +572,44 @@ const STYLES = `
 .fleet-card {
   display: flex; flex-direction: column; gap: 8px;
   padding: 10px 12px;
-  background: var(--fleet-surface);
-  border: 1px solid var(--fleet-border);
+  background: var(--fleet-card-gray);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 8px;
   transition: border-color 0.4s ease, background 0.4s ease, opacity 0.4s ease, box-shadow 0.4s ease;
 }
 .fleet-card.is-highlighted {
-  border-color: rgba(0, 159, 227, 0.65);
-  background: rgba(0, 159, 227, 0.08);
-  box-shadow: 0 0 22px rgba(0, 159, 227, 0.12);
+  border-color: var(--fleet-blue);
+  box-shadow: inset 0 0 0 1px var(--fleet-blue), 0 0 20px rgba(0, 159, 227, 0.18);
 }
-.fleet-card.is-dimmed { opacity: 0.35; }
 .fleet-card.is-entering { animation: fleet-enter 0.5s ease-out; }
+.fleet-card.is-matching { animation: fleet-match 1.1s ease-out var(--match-delay, 0s); }
+.fleet-card.is-entering.is-matching { animation: fleet-enter 0.5s ease-out, fleet-match 1.1s ease-out var(--match-delay, 0s); }
 .fleet-card.is-empty {
   align-items: center; justify-content: center;
-  border-style: dashed; background: transparent;
+  border-style: dashed; background: transparent; border-color: rgba(255, 255, 255, 0.2);
   min-height: 96px;
 }
 .fleet-empty-text { font-size: 10px; color: rgba(255, 255, 255, 0.35); }
 .fleet-card-header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .fleet-card-name { font-size: 12px; font-weight: 700; }
-.fleet-card-provider { font-size: 10px; color: rgba(255, 255, 255, 0.5); }
+.fleet-card-provider { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: rgba(255, 255, 255, 0.55); }
+.fleet-card-provider img { display: block; }
+.fleet-label-row { display: flex; align-items: center; gap: 6px; }
+.fleet-match-pill {
+  padding: 1px 6px; border-radius: 999px;
+  background: rgba(103, 232, 249, 0.16); border: 1px solid rgba(103, 232, 249, 0.5);
+  color: #67e8f9; font-size: 9.5px; font-weight: 700; white-space: nowrap;
+  opacity: 0; transform: scale(0.9);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.fleet-card.is-matching .fleet-match-pill { opacity: 1; transform: none; transition-delay: var(--match-delay, 0s); }
 .fleet-label {
   align-self: flex-start;
   padding: 1px 7px;
-  border: 1px solid var(--fleet-border);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 10px; color: rgba(255, 255, 255, 0.6);
+  font-size: 10px; color: rgba(255, 255, 255, 0.65);
   transition: all 0.4s ease;
 }
 .fleet-label.is-matched { color: #fff; background: rgba(0, 159, 227, 0.35); border-color: rgba(0, 159, 227, 0.8); }
@@ -509,7 +651,13 @@ const STYLES = `
 
 @keyframes fleet-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes fleet-fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes fleet-match {
+  0% { box-shadow: inset 0 0 0 1px var(--fleet-blue), 0 0 0 0 rgba(103, 232, 249, 0.9); }
+  100% { box-shadow: inset 0 0 0 1px var(--fleet-blue), 0 0 0 9px rgba(103, 232, 249, 0); }
+}
 @keyframes fleet-enter { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+
+.fleet-root.is-paused * { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
   .fleet-root *, .fleet-root *::before, .fleet-root *::after { animation: none !important; transition: none !important; }

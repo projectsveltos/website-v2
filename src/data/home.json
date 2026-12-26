@@ -3,7 +3,7 @@
         "documentationUrl": "https://projectsveltos.github.io/sveltos/latest/"
     },
     "hero": {
-        "eyebrow": "Open-source Kubernetes fleet management",
+        "eyebrow": "Open-source multi-cluster Kubernetes",
         "headline": "One definition.<br/>Every Kubernetes cluster.",
         "subhead": "Sveltos deploys Helm charts, manifests and policies to every cluster that matches a label, in the right order, and reverts any drift. On any cloud, on-prem or at the edge.",
         "buttons": [

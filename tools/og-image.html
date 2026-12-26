@@ -1,0 +1,62 @@
+<!--
+  Source of public/og-image.png (1200x630). Render it with: node tools/render-og.mjs
+  The headline, subhead and eyebrow repeat the hero copy in src/data/home.json (the subhead is
+  worded for the picture), so update both when the hero copy changes.
+-->
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:'Outfit';src:url('../public/fonts/Outfit-VariableFont_wght.ttf');}
+@font-face{font-family:'Plus Jakarta Sans';src:url('../public/fonts/PlusJakartaSans-VariableFont_wght.ttf');}
+*{box-sizing:border-box}
+html,body{margin:0;background:#02081D}
+#s{width:1200px;height:630px;position:relative;overflow:hidden;background:#02081D;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#fff}
+.glow{position:absolute;inset:0;background:radial-gradient(ellipse closest-side at 78% 30%,rgba(0,159,227,.16),transparent 80%),radial-gradient(ellipse closest-side at 85% 90%,rgba(110,84,148,.18),transparent 80%)}
+.logo{position:absolute;left:56px;top:40px;height:40px}
+.left{position:absolute;left:56px;top:128px;width:470px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid rgba(255,255,255,.18);border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.eyebrow i{width:6px;height:6px;border-radius:50%;background:#009FE3}
+h1{font-family:'Outfit',sans-serif;font-weight:600;font-size:60px;line-height:1.08;letter-spacing:-.02em;margin:22px 0 20px}
+.sub{font-size:19px;line-height:1.55;opacity:.8;margin:0}
+.right{position:absolute;left:580px;top:72px;width:572px}
+.box{border-radius:10px;padding:0 14px 14px;position:relative}
+.mgmt{background:rgba(8,14,40,.9);border:1.5px solid rgba(0,159,227,.75);box-shadow:0 0 34px rgba(0,159,227,.18)}
+.managed{background:rgba(255,255,255,.025);border:1.5px dashed rgba(255,255,255,.28)}
+.tag{display:flex;align-items:center;gap:8px;height:34px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.tag .sv{margin-left:auto;display:flex;align-items:center;gap:6px;letter-spacing:0;text-transform:none;font-size:12px;padding:3px 10px;border:1px solid rgba(0,159,227,.6);border-radius:999px;background:rgba(0,159,227,.12)}
+.tag .sub2{font-weight:500;letter-spacing:0;text-transform:none;opacity:.6;font-size:11px}
+.yaml{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.6;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+.k{color:#7dd3fc}.v{color:#fcd34d}.d{color:rgba(255,255,255,.45)}
+.arrow{height:62px;position:relative;display:flex;align-items:center;justify-content:center}
+.arrow:before{content:"";position:absolute;left:50%;top:0;bottom:12px;width:2px;background:linear-gradient(#009FE3,#009FE3);transform:translateX(-1px)}
+.arrow:after{content:"";position:absolute;left:50%;bottom:0;border:8px solid transparent;border-top:12px solid #009FE3;border-bottom:0;transform:translateX(-8px)}
+.pill{position:relative;z-index:1;background:#02081D;border:1px solid rgba(0,159,227,.7);border-radius:999px;padding:5px 14px;font-size:12px;font-weight:600;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.card{border:1px solid rgba(255,255,255,.16);border-radius:8px;background:#1c2232;padding:8px 9px;display:flex;flex-direction:column;gap:6px}
+.card.on{border-color:#009FE3;box-shadow:inset 0 0 0 1px #009FE3,0 0 16px rgba(0,159,227,.18)}
+.card.off{opacity:1}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.n{font-size:12px;font-weight:700;white-space:nowrap}.p{white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-size:9.5px;color:rgba(255,255,255,.6)}.p img{display:block;flex-shrink:0;width:12px;height:12px}
+.lab{align-self:flex-start;font-family:ui-monospace,Menlo,monospace;font-size:9.5px;padding:1px 6px;border:1px solid rgba(255,255,255,.18);border-radius:4px;opacity:.8}
+.lab.m{background:rgba(0,159,227,.35);border-color:rgba(0,159,227,.8);opacity:1}
+.chip{display:flex;align-items:center;gap:5px;font-size:10px;white-space:nowrap;font-weight:600;background:rgba(255,255,255,.06);border-radius:4px;padding:3px 6px}
+.chip i{width:6px;height:6px;border-radius:50%;background:#34d399}
+.chip b{margin-left:auto;font-weight:500;color:#34d399}
+.intent{font-family:'Outfit',sans-serif;font-weight:500;font-size:25px;line-height:1.35;margin:4px 0 14px}
+.intent em{font-style:normal;background:rgba(0,159,227,.35);box-shadow:0 0 0 3px rgba(0,159,227,.35);border-radius:3px}
+.term{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.7;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:9px 14px}
+.term .out{color:#34d399;opacity:.9}
+.pillm,.pillg{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:999px;color:#fff}
+.pillm{background:rgba(0,159,227,.28);border:1px solid rgba(0,159,227,.9);box-shadow:0 0 14px rgba(0,159,227,.25)}
+.pillm img{display:block}
+.pillg{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28)}
+</style></head><body><div id="s"><div class="glow"></div>
+<img class="logo" src="../src/assets/navigation/logo-header.png">
+<div class="left"><div class="eyebrow"><i></i>Open-source multi-cluster Kubernetes</div>
+<h1>One definition.<br>Every Kubernetes cluster.</h1>
+<p class="sub">Sveltos runs in a management cluster and deploys Helm charts, manifests and policies to every managed cluster that matches a label, then reverts any drift.</p></div>
+<div class="right">
+ <div class="box mgmt"><div class="tag"><span class="pillm"><img src="../public/images/icons/k8s.svg" width="15" height="15">Management cluster</span><span class="sv"><svg width="16" height="17" viewBox="0 0 275 296" fill="none"><path d="M252.987 210.152C251.646 214.968 249.525 219.615 246.758 223.945C241.089 232.837 232.843 240.156 223.342 246.028C215.37 250.949 206.608 255.163 197.433 258.321C196.926 258.458 196.43 258.585 195.923 258.712C196.324 257.972 196.704 257.234 197.074 256.494C212.594 248.742 225.548 237.115 233.751 223.322C239.843 213.078 243.285 201.682 243.95 190.192C244.647 177.962 241.226 166.482 238.133 154.675C240.593 156.787 242.873 159.153 244.963 161.677C248.416 167.824 250.992 174.467 252.734 181.12C255.215 190.646 255.648 200.615 252.987 210.152Z" fill="#009FE3"/><path d="M123.415 217.095C142.923 203.149 159.851 185.746 171.485 164.619C177.156 154.319 181.509 143.285 184.263 131.848C189.72 109.181 188.836 85.4841 183.732 62.8397C180.171 47.0387 174.87 31.2438 167.786 16.6466C163.512 10.6433 158.821 5.01567 153.781 0C160.126 28.0714 167.143 55.3375 165.705 84.4026C164.353 111.724 157.281 138.789 144.775 163.134C123.835 203.9 87.8385 236.708 45.3188 253.783C53.6296 251.368 61.9282 248.841 70.2361 246.323C89.0808 238.804 107.052 228.793 123.415 217.095Z" fill="#1D70B8"/><path d="M112.434 148.323C115.468 129.504 113.266 110.243 107.692 92.1014C103.802 79.4442 98.4941 66.8992 91.8072 55.4421C87.9492 50.8159 83.7743 46.5215 79.3518 42.7475C86.2775 65.2346 93.7001 87.0236 94.3425 110.806C94.9472 133.163 90.8721 155.667 82.1975 176.295C67.6732 210.834 40.3786 239.828 6.78418 256.404C13.4079 253.916 20.0152 251.338 26.6304 248.766C41.5224 241.459 55.5462 232.175 68.1548 221.617C83.1873 209.03 95.8997 193.785 104.064 175.836C108.044 167.084 110.904 157.818 112.434 148.323Z" fill="#83CCED"/></svg><b>Sveltos</b></span></div>
+  <p class="intent">In every cluster labeled <em>env=prod</em>, deploy <em>Cilium</em> and <em>cert-manager</em>.</p>
+  <div class="term"><div><span class="d">$</span> kubectl apply -f platform-addons.yaml</div><div class="out">clusterprofile.config.projectsveltos.io/platform-addons created</div></div></div>
+ <div class="arrow"><span class="pill">Deploys to managed clusters matching env=prod</span></div>
+ <div class="box managed"><div class="tag"><span class="pillg">Managed clusters</span><span class="sub2">EKS · GKE · On-Prem · Civo</span></div><div class="grid"><div class="card on"><div class="ch"><span class="n">prod-eu</span><span class="p"><img src="../public/images/icons/k8s.svg" width="12" height="12">EKS</span></div><span class="lab m">env=prod</span><div class="chip"><i></i>cilium<b>&#10003;</b></div><div class="chip"><i></i>cert-manager<b>&#10003;</b></div></div><div class="card on"><div class="ch"><span class="n">prod-us</span><span class="p"><img src="../public/images/icons/k8s.svg" width="12" height="12">GKE</span></div><span class="lab m">env=prod</span><div class="chip"><i></i>cilium<b>&#10003;</b></div><div class="chip"><i></i>cert-manager<b>&#10003;</b></div></div><div class="card on"><div class="ch"><span class="n">prod-dc1</span><span class="p"><img src="../public/images/icons/k8s.svg" width="12" height="12">On-Prem</span></div><span class="lab m">env=prod</span><div class="chip"><i></i>cilium<b>&#10003;</b></div><div class="chip"><i></i>cert-manager<b>&#10003;</b></div></div><div class="card on"><div class="ch"><span class="n">prod-edge</span><span class="p"><img src="../public/images/icons/k8s.svg" width="12" height="12">Civo</span></div><span class="lab m">env=prod</span><div class="chip"><i></i>cilium<b>&#10003;</b></div><div class="chip"><i></i>cert-manager<b>&#10003;</b></div></div><div class="card off"><div class="ch"><span class="n">staging</span><span class="p"><img src="../public/images/icons/k8s.svg" width="12" height="12">EKS</span></div><span class="lab ">env=staging</span></div><div class="card off"><div class="ch"><span class="n">dev</span><span class="p"><img src="../public/images/icons/k8s.svg" width="12" height="12">GKE</span></div><span class="lab ">env=dev</span></div></div></div>
+</div></div></body></html>

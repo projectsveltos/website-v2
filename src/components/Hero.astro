@@ -69,7 +69,7 @@ const subheadClass = isWhiteBg ? 'text-gray opacity-100' : 'text-white opacity-8
         )}
       </div>
       <div class="w-full md:w-1/2 relative bg-transparent">
-          <FleetSync client:only="react" />
+          <FleetSync client:load />
       </div>
     </div>
   ) : variant === 'blog' ? (
