@@ -3,8 +3,9 @@
         "documentationUrl": "https://projectsveltos.github.io/sveltos/latest/"
     },
     "hero": {
-        "headline": "Intelligent Orchestration for <br/>Multi-Cluster Kubernetes <img src=\"/images/icons/k8s.svg\" class=\"inline-block w-8 h-12 lg:w-8 lg:h-8 align-middle ml-1\" />",
-        "subhead": "The open-source event-driven controller that automates add-on distribution, enforces global policies, and eliminates configuration drift across a fleet of clusters.",
+        "eyebrow": "Open-source Kubernetes fleet management",
+        "headline": "One definition.<br/>Every Kubernetes cluster.",
+        "subhead": "Sveltos deploys Helm charts, manifests and policies to every cluster that matches a label, in the right order, and reverts any drift. On any cloud, on-prem or at the edge.",
         "buttons": [
             {
                 "text": "Get Started (Open Source)",
@@ -19,15 +20,18 @@
                 "color": "white",
                 "type": "secondary",
                 "iconName": "arrow"
-            },
-            {
-                "text": "Give us a Star",
-                "link": "https://github.com/projectsveltos/addon-controller",
-                "color": "white",
-                "type": "secondary",
-                "iconName": "star"
             }
-        ]
+        ],
+        "watchLink": {
+            "text": "Watch it in action",
+            "link": "/learning/"
+        },
+        "proof": {
+            "githubRepo": "projectsveltos/addon-controller",
+            "githubUrl": "https://github.com/projectsveltos/addon-controller",
+            "scaleText": "Tested against 15,000 clusters",
+            "scaleUrl": "/blog/gitops-15000-clusters-vcluster"
+        }
     },
     "oss": {
         "tag": "Features",

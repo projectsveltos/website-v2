@@ -35,3 +35,5 @@ pnpm-debug.log*
 
 # Ignore all local vscode history of files
 **/.history
+# Claude Code guidance, kept local
+CLAUDE.md

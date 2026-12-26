@@ -7,6 +7,7 @@ import UseCasesCarousel from '../components/UseCasesCarousel.jsx';
 import Hero from '../components/Hero.astro';
 import companies from '../data/companies.json';
 import page from '../data/home.json';
+import { fetchStarCount, formatCount } from '../lib/githubStars';
 
 const posts = (await getCollection('blog'))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
@@ -19,6 +20,8 @@ const seoMeta = {
 };
 
 const heroButtons = page.hero.buttons;
+const starCount = await fetchStarCount(page.hero.proof.githubRepo);
+const starLabel = starCount === null ? 'Star us on GitHub' : `${formatCount(starCount)} stars on GitHub`;
 
 const playIcon = `<svg width="28" height="28" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg>`;
 const playIconSmall = `<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg>`;
@@ -39,9 +42,15 @@ const getYoutubeId = (url) => {
 <Layout title="Sveltos: Kubernetes Fleet Management" seo={seoMeta}>
   <header>
     <Hero
+      eyebrow={page.hero.eyebrow}
       headline={page.hero.headline}
       subhead={page.hero.subhead}
       buttonsData={heroButtons}
+      watchLink={page.hero.watchLink}
+      proofPoints={[
+        { kind: 'github', text: starLabel, url: page.hero.proof.githubUrl },
+        { kind: 'scale', text: page.hero.proof.scaleText, url: page.hero.proof.scaleUrl },
+      ]}
     />
   </header>
   <main>

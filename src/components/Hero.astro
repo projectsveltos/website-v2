@@ -1,12 +1,15 @@
 ---
 import Button from './Button.astro';
 
-import { DeploymentFlow } from './DeploymentFlow';
+import { FleetSync } from './FleetSync';
 
 const { 
+  eyebrow,
   headline, 
   subhead, 
   buttonsData = [], 
+  watchLink,
+  proofPoints = [],
   heroImage, 
   variant = 'main',
   isImageLeft = false,
@@ -27,18 +30,46 @@ const subheadClass = isWhiteBg ? 'text-gray opacity-100' : 'text-white opacity-8
   {variant === 'main' ? (
     <div class="flex flex-col md:flex-row items-center relative z-10 w-full">
       <div class="w-full md:w-1/2 md:pr-[2rem] lg:pr-[4rem] mb-12 md:mb-0">
-        <h1 class={`leading-[1.1] mb-6 ${textClass} text-[2.5rem] sm:text-[3rem] lg:text-[4rem] tracking-tight`} set:html={headline}></h1>
+        {eyebrow && (
+          <div class="inline-flex items-center gap-2 mb-6 px-3 py-1 border border-[rgba(255,255,255,0.18)] text-white text-xs font-semibold uppercase tracking-wider" style="border-radius: 999px;">
+            <span class="inline-block w-1.5 h-1.5 bg-[#009FE3]" style="border-radius: 50%;"></span>
+            {eyebrow}
+          </div>
+        )}
+        <h1 class={`leading-[1.1] mb-6 ${textClass} text-[2.5rem] sm:text-[3rem] lg:text-[3.75rem] tracking-tight`} set:html={headline}></h1>
         <p class={`${subheadClass} text-lg md:text-xl font-sans max-w-lg leading-relaxed mb-8`} set:html={subhead} />
         {buttonsData.length > 0 && (
           <div class="flex flex-wrap gap-4 mt-6">
            { buttonsData.map((button) => (
               <Button type={button.type} url={button.link} color={button.color || (isWhiteBg ? 'black' : 'white')} cta={button.text} icon={button.icon} iconName={button.iconName} background={button.type === 'primary' ? 'primary' : 'transparent'} />
             ))}
+            {watchLink && (
+              <a href={watchLink.link} class="inline-flex items-center gap-2 px-2 py-2 text-white text-[0.875rem] sm:text-[1rem] font-medium no-underline opacity-90 hover:opacity-100">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+                {watchLink.text}
+              </a>
+            )}
           </div>
         )}
+        {proofPoints.length > 0 && (
+          <ul class="flex flex-wrap gap-3 mt-8 p-0 list-none">
+            {proofPoints.map((point) => (
+              <li class="m-0">
+                <a href={point.url} class="inline-flex items-center gap-2 px-3 py-1.5 text-white text-xs sm:text-sm font-medium no-underline" style="border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.04);">
+                  {point.kind === 'github' ? (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#fbbf24" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  ) : (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                  )}
+                  {point.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      <div class="w-full md:w-1/2 relative h-[480px] lg:h-[550px] bg-transparent">
-          <DeploymentFlow client:only="react" />
+      <div class="w-full md:w-1/2 relative bg-transparent">
+          <FleetSync client:only="react" />
       </div>
     </div>
   ) : variant === 'blog' ? (

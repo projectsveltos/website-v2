@@ -34,7 +34,13 @@ const Carousel = ({ companies }) => {
       <div className="max-w-[1400px] mx-auto">
         {/* Header */}
         <div className="flex justify-between items-center mb-6 sm:mb-10 px-4 sm:px-8 md:px-12">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#0D1B2A]">Adopters</h2>
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#0D1B2A] mb-1">Trusted by</h2>
+            <p className="m-0 text-sm sm:text-base text-[#526471]">
+              Adopters, platform vendors and service providers.{' '}
+              <a href="/companies/" className="text-[#1C70B7] font-semibold no-underline hover:underline">See all adopters</a>
+            </p>
+          </div>
           <div className="flex gap-3 sm:gap-4">
             <button
               onClick={movePrev}
