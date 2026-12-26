@@ -107,6 +107,9 @@ const YAML_LINES: YamlLine[] = [
   { indent: 1, key: "- chartName", value: "jetstack/cert-manager", highlightSteps: CHARTS_STEPS },
 ];
 
+// The YAML is shown in two columns to keep the visual short: the selector, then the charts.
+const YAML_COLUMNS: YamlLine[][] = [YAML_LINES.slice(0, 5), YAML_LINES.slice(5)];
+
 // --- What is on screen at a given step ---
 
 function isVisible(cluster: Cluster, step: number): boolean {
@@ -231,20 +234,28 @@ function YamlPanel({ step }: { step: number }) {
         <span className="fleet-window-dot" />
         <span className="fleet-filename">$ kubectl apply -f platform-addons.yaml</span>
       </div>
-      <pre className="fleet-yaml">
-        {YAML_LINES.map((line, index) => {
-          const highlighted = line.highlightSteps?.includes(step) ?? false;
+      <div className="fleet-yaml-columns">
+        {YAML_COLUMNS.map((column, columnIndex) => {
+          // Each column is indented from its own first line, so the right one starts flush left.
+          const baseIndent = Math.min(...column.map((line) => line.indent));
           return (
-            <div key={index} className={`fleet-yaml-line ${highlighted ? "is-highlighted" : ""}`}>
-              <span style={{ paddingLeft: `${line.indent * 1.2}em` }}>
-                <span className="fleet-yaml-key">{line.key}</span>
-                <span className="fleet-yaml-punct">:</span>
-                {line.value && <span className="fleet-yaml-value"> {line.value}</span>}
-              </span>
-            </div>
+            <pre key={columnIndex} className="fleet-yaml">
+              {column.map((line, index) => {
+                const highlighted = line.highlightSteps?.includes(step) ?? false;
+                return (
+                  <div key={index} className={`fleet-yaml-line ${highlighted ? "is-highlighted" : ""}`}>
+                    <span style={{ paddingLeft: `${(line.indent - baseIndent) * 1.2}em` }}>
+                      <span className="fleet-yaml-key">{line.key}</span>
+                      <span className="fleet-yaml-punct">:</span>
+                      {line.value && <span className="fleet-yaml-value"> {line.value}</span>}
+                    </span>
+                  </div>
+                );
+              })}
+            </pre>
           );
         })}
-      </pre>
+      </div>
     </div>
   );
 }
@@ -494,18 +505,19 @@ const STYLES = `
 }
 .fleet-panel-header {
   display: flex; align-items: center; gap: 6px;
-  padding: 8px 12px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--fleet-border);
   background: rgba(255, 255, 255, 0.03);
 }
 .fleet-window-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
-.fleet-filename { margin-left: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: rgba(255, 255, 255, 0.55); }
+.fleet-filename { margin-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: rgba(255, 255, 255, 0.55); }
 .fleet-yaml {
-  margin: 0; padding: 10px 0;
+  margin: 0; padding: 8px 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px; line-height: 1.55;
+  font-size: 11.5px; line-height: 1.5;
   background: transparent; color: inherit; overflow: hidden;
 }
+.fleet-yaml-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .fleet-yaml-line {
   padding: 0 14px;
   border-left: 2px solid transparent;
@@ -517,7 +529,7 @@ const STYLES = `
 .fleet-yaml-punct { color: rgba(255, 255, 255, 0.45); }
 .fleet-yaml-value { color: #fcd34d; }
 
-.fleet-box { border-radius: 10px; padding: 0 12px 12px; }
+.fleet-box { border-radius: 10px; padding: 0 12px 10px; }
 .fleet-box-mgmt {
   background: rgba(8, 14, 40, 0.85);
   border: 1.5px solid rgba(0, 159, 227, 0.7);
@@ -525,7 +537,7 @@ const STYLES = `
 }
 .fleet-box-managed { background: rgba(255, 255, 255, 0.025); border: 1.5px dashed rgba(255, 255, 255, 0.26); }
 .fleet-box-tag {
-  display: flex; align-items: center; gap: 10px; min-height: 34px;
+  display: flex; align-items: center; gap: 10px; min-height: 30px;
   font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
 }
 .fleet-tag-label {
@@ -542,13 +554,13 @@ const STYLES = `
   border: 1px solid rgba(0, 159, 227, 0.6); background: rgba(0, 159, 227, 0.12);
   font-size: 12px; letter-spacing: 0; text-transform: none;
 }
-.fleet-intent { margin: 0 0 10px; font-size: 16px; line-height: 1.5; color: rgba(255, 255, 255, 0.92); }
+.fleet-intent { margin: 0 0 8px; font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, 0.92); }
 .fleet-intent span { border-radius: 3px; white-space: nowrap; transition: background 0.4s ease, box-shadow 0.4s ease; }
 .fleet-intent span.is-plain { white-space: normal; }
 .fleet-intent span.is-highlighted { background: rgba(0, 159, 227, 0.35); box-shadow: 0 0 0 3px rgba(0, 159, 227, 0.35); }
 
 .fleet-connector { display: flex; flex-direction: column; align-items: center; }
-.fleet-connector-line { width: 2px; height: 12px; background: var(--fleet-blue); }
+.fleet-connector-line { width: 2px; height: 8px; background: var(--fleet-blue); }
 .fleet-connector-pill {
   padding: 4px 12px;
   border: 1px solid var(--fleet-border); border-radius: 999px;
@@ -561,17 +573,17 @@ const STYLES = `
   width: 0; height: 0;
   border-left: 6px solid transparent; border-right: 6px solid transparent;
   border-top: 8px solid var(--fleet-blue);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .fleet-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 .fleet-card {
-  display: flex; flex-direction: column; gap: 8px;
-  padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px 10px;
   background: var(--fleet-card-gray);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 8px;
@@ -587,7 +599,7 @@ const STYLES = `
 .fleet-card.is-empty {
   align-items: center; justify-content: center;
   border-style: dashed; background: transparent; border-color: rgba(255, 255, 255, 0.2);
-  min-height: 96px;
+  min-height: 72px;
 }
 .fleet-empty-text { font-size: 10px; color: rgba(255, 255, 255, 0.35); }
 .fleet-card-header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -614,10 +626,10 @@ const STYLES = `
 }
 .fleet-label.is-matched { color: #fff; background: rgba(0, 159, 227, 0.35); border-color: rgba(0, 159, 227, 0.8); }
 
-.fleet-chips { display: flex; flex-direction: column; gap: 4px; min-height: 40px; }
+.fleet-chips { display: flex; flex-wrap: wrap; gap: 4px; min-height: 22px; }
 .fleet-chip {
   display: flex; align-items: center; gap: 6px;
-  padding: 3px 7px;
+  padding: 3px 6px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.05);
   font-size: 10px;
@@ -626,22 +638,23 @@ const STYLES = `
 .fleet-chip.is-none { opacity: 0; }
 .fleet-chip.is-pending { opacity: 0.6; }
 .fleet-chip.is-drift { background: rgba(248, 113, 113, 0.18); }
+.fleet-chip.is-drift .fleet-chip-name { color: #fca5a5; }
 .fleet-chip-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); flex-shrink: 0; }
 .fleet-chip.is-deploying .fleet-chip-dot { background: var(--fleet-amber); animation: fleet-pulse 1s ease-in-out infinite; }
 .fleet-chip.is-ready .fleet-chip-dot { background: var(--fleet-green); }
 .fleet-chip.is-drift .fleet-chip-dot { background: var(--fleet-red); animation: fleet-pulse 0.6s ease-in-out infinite; }
 .fleet-chip-name { font-weight: 600; }
-.fleet-chip-status { margin-left: auto; color: rgba(255, 255, 255, 0.5); }
+.fleet-chip-status { display: none; margin-left: auto; color: rgba(255, 255, 255, 0.5); }
 .fleet-chip.is-ready .fleet-chip-status { color: var(--fleet-green); }
 .fleet-chip.is-deploying .fleet-chip-status { color: var(--fleet-amber); }
 .fleet-chip.is-drift .fleet-chip-status { color: var(--fleet-red); }
 
 .fleet-status {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  margin-top: 12px; padding: 8px 12px;
+  margin-top: 8px; padding: 6px 12px;
   border: 1px solid var(--fleet-border); border-radius: 8px;
   background: var(--fleet-surface);
-  font-size: 12px; min-height: 36px;
+  font-size: 12px; min-height: 32px;
 }
 .fleet-status-caption { display: flex; align-items: center; gap: 8px; animation: fleet-fade 0.4s ease-out; }
 .fleet-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--fleet-blue); animation: fleet-pulse 1.4s ease-in-out infinite; flex-shrink: 0; }
