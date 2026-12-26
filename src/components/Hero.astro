@@ -21,7 +21,8 @@ const {
 
 const containerClasses = `container flex flex-col flex-wrap mx-auto px-[0.5rem] sm:px-[1rem] md:px-[1.5rem] lg:px-[2rem] xl:px-[1.5rem] 2xl:px-[3.62rem] 3xl:px-[6.62rem] ${bottomMargin}`;
 const bgClass = isWhiteBg ? 'bg-white text-black border-b border-borderGray' : 'bg-black text-white';
-const paddingClass = isSmall ? 'py-2 lg:py-4' : 'py-16 lg:py-24';
+// The home hero (variant main) holds a tall visual, so it uses less padding to fit a laptop screen.
+const paddingClass = isSmall ? 'py-2 lg:py-4' : variant === 'main' ? 'py-12 lg:py-10' : 'py-16 lg:py-24';
 const textClass = isWhiteBg ? 'text-black' : 'text-white';
 const subheadClass = isWhiteBg ? 'text-gray opacity-100' : 'text-white opacity-80';
 ---
@@ -36,7 +37,7 @@ const subheadClass = isWhiteBg ? 'text-gray opacity-100' : 'text-white opacity-8
             {eyebrow}
           </div>
         )}
-        <h1 class={`leading-[1.1] mb-6 ${textClass} text-[2.5rem] sm:text-[3rem] lg:text-[3.75rem] tracking-tight`} set:html={headline}></h1>
+        <h1 class={`leading-[1.1] mb-6 ${textClass} text-[2.5rem] sm:text-[3rem] lg:text-[3.25rem] 2xl:text-[3.75rem] tracking-tight`} set:html={headline}></h1>
         <p class={`${subheadClass} text-lg md:text-xl font-sans max-w-lg leading-relaxed mb-8`} set:html={subhead} />
         {buttonsData.length > 0 && (
           <div class="flex flex-wrap gap-4 mt-6">
